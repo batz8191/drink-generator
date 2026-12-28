@@ -1,0 +1,775 @@
+<section class="page-container">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Menu & Ingredient Explorer</p>
+      <h1>Cocktails</h1>
+      <p class="subtitle">
+        See what you can pour right now, filter by specific bottles, and curate your own recipe book.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" (click)="openPasteModal()">
+        Paste Recipe
+      </button>
+      <button type="button" class="btn btn-primary" (click)="openNewRecipeEditor()">
+        + Add Cocktail
+      </button>
+    </div>
+  </header>
+
+  @if (feedbackMessage()) {
+    <div class="toast-banner" role="status">{{ feedbackMessage() }}</div>
+  }
+
+  <div class="filter-panel card">
+    <div class="filter-top-row">
+      <div class="segmented-control" role="group" aria-label="Availability filter">
+        <button
+          type="button"
+          class="seg-btn"
+          [class.active]="availabilityMode() === 'makeable'"
+          (click)="availabilityMode.set('makeable')"
+        >
+          Can Make Now ({{ bar.makeableCount() }})
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.active]="availabilityMode() === 'almost'"
+          (click)="availabilityMode.set('almost')"
+        >
+          1 Missing ({{ almostCount() }})
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.active]="availabilityMode() === 'all'"
+          (click)="availabilityMode.set('all')"
+        >
+          All Drinks ({{ bar.recipes().length }})
+        </button>
+      </div>
+
+      <div class="search-and-tag">
+        <input
+          type="search"
+          class="input"
+          placeholder="Search cocktail name, style, or glass..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+        <select
+          class="input tag-select"
+          aria-label="Filter by tag"
+          [ngModel]="selectedTag()"
+          (ngModelChange)="selectedTag.set($event)"
+        >
+          <option value="">All Styles</option>
+          @for (tag of bar.allTags(); track tag) {
+            <option [value]="tag">{{ tag }}</option>
+          }
+        </select>
+        <select
+          class="input tag-select"
+          aria-label="Sort cocktails"
+          [ngModel]="sortMode()"
+          (ngModelChange)="sortMode.set($event)"
+        >
+          <option value="default">Sort: Default</option>
+          <option value="rating-desc">Sort: Highest Rated</option>
+          <option value="name-asc">Sort: Name A–Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ingredient-filter-row">
+      <div class="picker-wrap">
+        <label class="picker-label" for="ing-filter-input">Filter by ingredients</label>
+        <div class="picker-input-row">
+          <div class="autocomplete">
+            <input
+              id="ing-filter-input"
+              type="text"
+              class="input"
+              placeholder="Add bottle (e.g. Cognac, Triple Sec, Lime)..."
+              [ngModel]="ingredientPickerQuery()"
+              (ngModelChange)="ingredientPickerQuery.set($event); pickerOpen.set(true)"
+              (focus)="pickerOpen.set(true)"
+              (blur)="onPickerBlur()"
+            />
+            @if (pickerOpen() && pickerSuggestions().length > 0) {
+              <div class="autocomplete-menu">
+                @for (ing of pickerSuggestions(); track ing.id) {
+                  <button
+                    type="button"
+                    class="autocomplete-option"
+                    (mousedown)="$event.preventDefault(); addIngredientFilter(ing.id)"
+                  >
+                    <span class="opt-name">{{ ing.name }}</span>
+                    @if (ing.aliases.length > 0) {
+                      <span class="opt-aliases">{{ ing.aliases.slice(0, 3).join(', ') }}</span>
+                    }
+                    @if (isOwned(ing.id)) {
+                      <span class="opt-stock">In bar</span>
+                    }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          @if (selectedIngredientIds().length > 1) {
+            <div class="segmented-control segmented-control--compact">
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="ingredientMatchMode() === 'all'"
+                (click)="ingredientMatchMode.set('all')"
+              >
+                Match All
+              </button>
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="ingredientMatchMode() === 'any'"
+                (click)="ingredientMatchMode.set('any')"
+              >
+                Match Any
+              </button>
+            </div>
+          }
+
+          <label class="toggle-inline">
+            <input
+              type="checkbox"
+              [checked]="avoidRated()"
+              (change)="avoidRated.set($any($event.target).checked)"
+            />
+            <span>Avoid rated drinks</span>
+          </label>
+
+          @if (selectedIngredientIds().length > 0 || searchQuery() || selectedTag() || avoidRated()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="clearAllFilters()">
+              Clear Filters
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (selectedIngredients().length > 0) {
+        <div class="chip-list">
+          @for (ing of selectedIngredients(); track ing.id) {
+            <span class="filter-chip">
+              {{ ing.name }}
+              <button
+                type="button"
+                class="chip-remove"
+                [attr.aria-label]="'Remove ' + ing.name + ' filter'"
+                (click)="removeIngredientFilter(ing.id)"
+              >
+                ✕
+              </button>
+            </span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (filteredRecipes().length === 0) {
+    <div class="empty-state card">
+      <h3>No cocktails match these filters</h3>
+      @if (availabilityMode() === 'makeable' && bar.recipes().length > 0) {
+        <p>
+          Try switching to <strong>All Drinks</strong> or stocking a few more essentials in My Bar.
+        </p>
+        <div class="empty-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="availabilityMode.set('all')"
+          >
+            Show All Drinks
+          </button>
+          @if (selectedIngredientIds().length > 0 || searchQuery() || selectedTag() || avoidRated()) {
+            <button type="button" class="btn btn-ghost" (click)="clearAllFilters()">
+              Clear Filters
+            </button>
+          }
+        </div>
+      } @else {
+        <p>Add your own signature cocktail or broaden your ingredient filters.</p>
+        <button type="button" class="btn btn-primary" (click)="openNewRecipeEditor()">
+          + Add Cocktail
+        </button>
+      }
+    </div>
+  } @else {
+    <p class="results-count">
+      Showing {{ filteredRecipes().length }}
+      {{ filteredRecipes().length === 1 ? 'cocktail' : 'cocktails' }}
+    </p>
+
+    <div class="recipe-grid">
+      @for (ev of filteredRecipes(); track ev.recipe.id) {
+        <article
+          class="recipe-card card"
+          [class.makeable]="ev.canMake"
+          (click)="openRecipeDetail(ev.recipe.id)"
+          tabindex="0"
+          role="button"
+          (keydown.enter)="openRecipeDetail(ev.recipe.id)"
+        >
+          <div class="recipe-card-top">
+            <span
+              class="status-pill"
+              [class.status-pill--ready]="ev.canMake"
+              [class.status-pill--close]="!ev.canMake && ev.missingRequiredIds.length === 1"
+            >
+              @if (ev.canMake) {
+                Ready to make
+              } @else if (ev.missingRequiredIds.length === 1) {
+                Missing 1: {{ bar.getIngredientName(ev.missingRequiredIds[0]) }}
+              } @else {
+                Missing {{ ev.missingRequiredIds.length }}
+              }
+            </span>
+
+            <div class="recipe-card-top-right">
+              @if (ev.rating !== null) {
+                <span class="rating-badge" [attr.aria-label]="'Rated ' + ev.rating + ' out of 10'">
+                  ★ {{ ev.rating }}/10
+                </span>
+              }
+              @if (ev.recipe.glassware || ev.recipe.method) {
+                <span class="recipe-meta">
+                  {{ formatMeta(ev.recipe) }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <h2 class="recipe-title">{{ ev.recipe.name }}</h2>
+
+          @if (ev.recipe.description) {
+            <p class="recipe-desc">{{ ev.recipe.description }}</p>
+          }
+
+          <div class="ingredient-pills">
+            @for (ing of ev.recipe.ingredients; track ing.ingredientId + '-' + $index) {
+              <span
+                class="ing-pill"
+                [class.ing-pill--have]="isOwned(ing.ingredientId)"
+                [class.ing-pill--missing]="!isOwned(ing.ingredientId) && !ing.optional"
+                [class.ing-pill--optional]="ing.optional"
+              >
+                {{ bar.getIngredientName(ing.ingredientId) }}
+                @if (ing.optional) {
+                  <span class="opt-tag">opt</span>
+                }
+              </span>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<!-- Recipe Detail Modal -->
+@if (activeEvaluatedRecipe(); as active) {
+  <div class="modal-backdrop" (click)="closeRecipeDetail()">
+    <div class="modal-dialog modal-dialog--wide card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span
+            class="status-pill"
+            [class.status-pill--ready]="active.canMake"
+            [class.status-pill--close]="!active.canMake && active.missingRequiredIds.length === 1"
+          >
+            @if (active.canMake) {
+              Ready to make
+            } @else {
+              Missing {{ active.missingRequiredIds.length }} required
+            }
+          </span>
+          <h2 class="detail-title">{{ active.recipe.name }}</h2>
+          @if (active.recipe.description) {
+            <p class="detail-desc">{{ active.recipe.description }}</p>
+          }
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="closeRecipeDetail()"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="detail-meta-bar">
+        @if (active.recipe.method) {
+          <span class="meta-chip">Method: {{ active.recipe.method }}</span>
+        }
+        @if (active.recipe.glassware) {
+          <span class="meta-chip">Glass: {{ active.recipe.glassware }}</span>
+        }
+        @for (tag of active.recipe.tags; track tag) {
+          <span class="meta-chip meta-chip--tag">{{ tag }}</span>
+        }
+      </div>
+
+      <div class="detail-rating-bar">
+        <span class="rating-label">Your Rating</span>
+        <app-star-rating
+          [rating]="active.rating"
+          (ratingChange)="bar.setRating(active.recipe.id, $event)"
+        />
+      </div>
+
+      <div class="detail-section">
+        <h3>Ingredients</h3>
+        <ul class="spec-list">
+          @for (ing of active.recipe.ingredients; track ing.ingredientId + '-' + $index) {
+            <li class="spec-row" [class.spec-row--missing]="!isOwned(ing.ingredientId) && !ing.optional">
+              <span class="spec-amount">{{ ing.amount }}</span>
+              <span class="spec-name">
+                {{ bar.getIngredientName(ing.ingredientId) }}
+                @if (ing.optional) {
+                  <span class="optional-label">(optional garnish / float)</span>
+                }
+              </span>
+              <button
+                type="button"
+                class="stock-toggle-btn"
+                [class.stocked]="isOwned(ing.ingredientId)"
+                (click)="bar.toggleInventory(ing.ingredientId)"
+              >
+                {{ isOwned(ing.ingredientId) ? '✓ In Bar' : '+ Stock' }}
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <div class="detail-section">
+        <h3>Instructions</h3>
+        <p class="instructions-text">{{ active.recipe.instructions }}</p>
+      </div>
+
+      @if (active.recipe.notes) {
+        <div class="detail-section">
+          <h3>Notes</h3>
+          <p class="notes-text">{{ active.recipe.notes }}</p>
+        </div>
+      }
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-danger-ghost"
+          (click)="deleteRecipe(active.recipe)"
+        >
+          Delete
+        </button>
+        <div class="modal-footer-right">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="openEditRecipeEditor(active.recipe)"
+          >
+            Edit Recipe
+          </button>
+          <button type="button" class="btn btn-primary" (click)="closeRecipeDetail()">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Recipe Editor Modal -->
+@if (editorOpen()) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <div class="modal-dialog modal-dialog--wide card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingRecipeId() ? 'Edit Cocktail' : 'New Cocktail Recipe' }}</h2>
+        <button type="button" class="icon-btn" (click)="closeEditor()" aria-label="Close">
+          ✕
+        </button>
+      </div>
+
+      <form class="modal-form" (ngSubmit)="saveRecipe()">
+        @if (formError()) {
+          <div class="alert-error">{{ formError() }}</div>
+        }
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Cocktail Name *</span>
+            <input
+              type="text"
+              class="input"
+              name="recipeName"
+              placeholder="e.g. Paper Plane"
+              [ngModel]="formName()"
+              (ngModelChange)="formName.set($event)"
+              required
+            />
+          </label>
+
+          <label class="field">
+            <span>Tags (comma-separated)</span>
+            <input
+              type="text"
+              class="input"
+              name="recipeTags"
+              placeholder="e.g. Classic, Sour, Refreshing"
+              [ngModel]="formTags()"
+              (ngModelChange)="formTags.set($event)"
+            />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Short Description</span>
+          <input
+            type="text"
+            class="input"
+            name="recipeDesc"
+            placeholder="One-line tasting note or vibe..."
+            [ngModel]="formDescription()"
+            (ngModelChange)="formDescription.set($event)"
+          />
+        </label>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Method</span>
+            <select
+              class="input"
+              name="recipeMethod"
+              [ngModel]="formMethod()"
+              (ngModelChange)="formMethod.set($event)"
+            >
+              <option value="Shaken">Shaken</option>
+              <option value="Stirred">Stirred</option>
+              <option value="Built">Built</option>
+              <option value="Blended">Blended</option>
+              <option value="Layered">Layered</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Glassware</span>
+            <input
+              type="text"
+              class="input"
+              name="recipeGlass"
+              placeholder="e.g. Coupe, Rocks, Highball"
+              [ngModel]="formGlassware()"
+              (ngModelChange)="formGlassware.set($event)"
+            />
+          </label>
+        </div>
+
+        <div class="ingredients-editor">
+          <div class="ingredients-editor-header">
+            <span>Ingredients *</span>
+            <div class="editor-header-btns">
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost"
+                (click)="quickAddOpen.set(!quickAddOpen())"
+              >
+                {{ quickAddOpen() ? 'Cancel New Bottle' : '+ New Bottle' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                (click)="addIngredientRow()"
+              >
+                + Add Row
+              </button>
+            </div>
+          </div>
+
+          @if (quickAddOpen()) {
+            <div class="quick-add-box">
+              <p class="quick-add-title">Create a new ingredient & add it to this recipe</p>
+              <div class="quick-add-grid">
+                <input
+                  type="text"
+                  class="input"
+                  name="qaName"
+                  placeholder="Ingredient name (e.g. Mezcal)"
+                  [ngModel]="quickAddName()"
+                  (ngModelChange)="quickAddName.set($event)"
+                />
+                <select
+                  class="input"
+                  name="qaCat"
+                  [ngModel]="quickAddCategory()"
+                  (ngModelChange)="quickAddCategory.set($event)"
+                >
+                  @for (cat of categories; track cat.id) {
+                    <option [value]="cat.id">{{ cat.shortLabel }}</option>
+                  }
+                </select>
+                <input
+                  type="text"
+                  class="input"
+                  name="qaAliases"
+                  placeholder="Aliases (optional)"
+                  [ngModel]="quickAddAliases()"
+                  (ngModelChange)="quickAddAliases.set($event)"
+                />
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  (click)="createQuickIngredient()"
+                >
+                  Create & Add
+                </button>
+              </div>
+              <label class="checkbox-inline">
+                <input
+                  type="checkbox"
+                  name="qaInStock"
+                  [ngModel]="quickAddInStock()"
+                  (ngModelChange)="quickAddInStock.set($event)"
+                />
+                <span>Also mark as in stock in My Bar</span>
+              </label>
+            </div>
+          }
+
+          <div class="rows-stack">
+            @for (row of formRows(); track $index) {
+              <div class="ingredient-edit-row">
+                <select
+                  class="input row-ing-select"
+                  [name]="'ing-' + $index"
+                  [ngModel]="row.ingredientId"
+                  (ngModelChange)="updateRow($index, { ingredientId: $event })"
+                >
+                  @for (ing of bar.ingredients(); track ing.id) {
+                    <option [value]="ing.id">{{ ing.name }}</option>
+                  }
+                </select>
+
+                <input
+                  type="text"
+                  class="input row-amount"
+                  [name]="'amt-' + $index"
+                  placeholder="2 oz"
+                  [ngModel]="row.amount"
+                  (ngModelChange)="updateRow($index, { amount: $event })"
+                />
+
+                <label class="row-optional" title="Optional garnish or float (won't block making the drink)">
+                  <input
+                    type="checkbox"
+                    [name]="'opt-' + $index"
+                    [ngModel]="row.optional"
+                    (ngModelChange)="updateRow($index, { optional: $event })"
+                  />
+                  <span>Opt</span>
+                </label>
+
+                <button
+                  type="button"
+                  class="icon-btn"
+                  title="Remove row"
+                  (click)="removeIngredientRow($index)"
+                >
+                  ✕
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Instructions</span>
+          <textarea
+            class="input textarea"
+            rows="3"
+            name="recipeInstructions"
+            placeholder="Step-by-step preparation..."
+            [ngModel]="formInstructions()"
+            (ngModelChange)="formInstructions.set($event)"
+          ></textarea>
+        </label>
+
+        <label class="field">
+          <span>Personal Notes (optional)</span>
+          <input
+            type="text"
+            class="input"
+            name="recipeNotes"
+            placeholder="Preferred brand, tweaks, or garnish ideas..."
+            [ngModel]="formNotes()"
+            (ngModelChange)="formNotes.set($event)"
+          />
+        </label>
+
+        <div class="modal-footer">
+          <span></span>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" (click)="closeEditor()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary">
+              {{ editingRecipeId() ? 'Save Changes' : 'Create Cocktail' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Paste-to-Recipe Importer Modal -->
+@if (pasteModalOpen()) {
+  <div class="modal-backdrop" (click)="closePasteModal()">
+    <div class="modal-dialog modal-dialog--wide card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2>Paste Recipe</h2>
+          <p class="detail-desc">
+            Paste a cocktail from a book, blog, or Difford's Guide — ingredients are matched automatically against your bar &amp; aliases.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="closePasteModal()"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="paste-body">
+        <label class="field">
+          <span>Recipe Text</span>
+          <textarea
+            class="input textarea paste-textarea"
+            rows="8"
+            placeholder="Example:&#10;Sidecar&#10;2 oz cognac&#10;3/4 oz Cointreau&#10;3/4 oz fresh lemon juice&#10;Garnish: orange twist&#10;&#10;Shake with ice and double strain into a chilled coupe."
+            [ngModel]="pasteRawText()"
+            (ngModelChange)="pasteRawText.set($event)"
+          ></textarea>
+        </label>
+
+        @if (parsedDraft(); as draft) {
+          <div class="parse-preview">
+            <div class="parse-preview-header">
+              <strong>Live Parse Preview</strong>
+              <span class="parse-meta">
+                {{ draft.name || 'Untitled cocktail' }}
+                @if (draft.method) {
+                  · {{ draft.method }}
+                }
+                @if (draft.glassware) {
+                  · {{ draft.glassware }}
+                }
+              </span>
+            </div>
+
+            @if (draft.ingredients.length > 0) {
+              <ul class="parse-list">
+                @for (line of draft.ingredients; track $index) {
+                  <li
+                    class="parse-row"
+                    [class.parse-row--matched]="!!line.matchedIngredientId"
+                    [class.parse-row--unmatched]="!line.matchedIngredientId"
+                  >
+                    <span class="parse-amt">{{ line.amount }}</span>
+                    <div class="parse-name-col">
+                      @if (line.matchedIngredientId) {
+                        <span class="parse-match">
+                          ✓ {{ line.matchedIngredientName }}
+                          @if (line.optional) {
+                            <span class="opt-tag">(optional)</span>
+                          }
+                        </span>
+                        @if (line.rawName.toLowerCase() !== line.matchedIngredientName?.toLowerCase()) {
+                          <span class="parse-raw-hint">matched from "{{ line.rawName }}"</span>
+                        }
+                      } @else {
+                        <span class="parse-unmatched-label">
+                          ? "{{ line.rawName }}" (not in catalog)
+                        </span>
+                      }
+                    </div>
+
+                    @if (!line.matchedIngredientId) {
+                      <div class="parse-create-controls">
+                        <select
+                          class="input input--xs"
+                          aria-label="Category for new bottle"
+                          [ngModel]="pasteNewCategory()"
+                          (ngModelChange)="pasteNewCategory.set($event)"
+                        >
+                          @for (cat of categories; track cat.id) {
+                            <option [value]="cat.id">{{ cat.shortLabel }}</option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="createIngredientFromParsed(line)"
+                        >
+                          + Add Bottle
+                        </button>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="parse-empty">
+                No ingredient lines detected yet — include quantities like <code>2 oz bourbon</code> or <code>3/4 oz lime juice</code>.
+              </p>
+            }
+
+            @if (draft.instructions) {
+              <div class="parse-instructions">
+                <span class="parse-inst-label">Instructions:</span>
+                {{ draft.instructions }}
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        @if (unmatchedParsedCount() > 0) {
+          <span class="unmatched-note">
+            {{ unmatchedParsedCount() }} unmatched — add above or edit next
+          </span>
+        } @else {
+          <span></span>
+        }
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" (click)="closePasteModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!parsedDraft()"
+            (click)="applyParsedDraftToEditor()"
+          >
+            Review in Recipe Editor &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

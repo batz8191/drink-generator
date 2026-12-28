@@ -1,0 +1,226 @@
+.controls-bar {
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pill-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-base);
+  color: var(--text-secondary);
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+  }
+
+  &.active {
+    background: rgba(212, 155, 75, 0.18);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-light);
+  }
+}
+
+.toggle-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  input {
+    accent-color: var(--accent-gold);
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.rec-card {
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+
+  &--top {
+    border-color: rgba(212, 155, 75, 0.35);
+    background: linear-gradient(
+      135deg,
+      rgba(212, 155, 75, 0.06),
+      var(--surface-elevated) 45%
+    );
+  }
+}
+
+.rec-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.rank-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-base);
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+
+  &--gold {
+    background: rgba(212, 155, 75, 0.18);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-light);
+  }
+}
+
+.rec-info {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.rec-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+
+  h2 {
+    margin: 0;
+    font-size: 1.22rem;
+  }
+}
+
+.cat-badge {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-base);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.rec-aliases {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.rec-metrics {
+  margin-top: 0.35rem;
+  font-size: 0.88rem;
+}
+
+.metric-unlock {
+  color: var(--accent-sage);
+  font-weight: 600;
+}
+
+.metric-muted {
+  color: var(--text-muted);
+}
+
+.metric-partial {
+  color: var(--text-secondary);
+  margin-left: 0.25rem;
+}
+
+.rec-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.unlock-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.preview-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-right: 0.2rem;
+}
+
+.expanded-details {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.detail-group {
+  h4 {
+    margin: 0 0 0.45rem;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+  }
+}
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.drink-chip {
+  text-decoration: none;
+  font-size: 0.82rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-base);
+  color: var(--text-secondary);
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: var(--accent-gold);
+    color: var(--text-primary);
+  }
+
+  &--unlock {
+    border-color: rgba(107, 163, 122, 0.4);
+    background: rgba(107, 163, 122, 0.1);
+    color: var(--text-primary);
+  }
+}

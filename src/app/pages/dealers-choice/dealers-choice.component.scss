@@ -1,0 +1,231 @@
+.controls-card {
+  padding: 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem;
+  flex: 1 1 360px;
+
+  .field {
+    flex: 1 1 200px;
+  }
+}
+
+.toggle-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  padding-bottom: 0.5rem;
+
+  input {
+    accent-color: var(--accent-gold);
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.roll-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.prompt-stage {
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.8rem;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+    color: var(--text-secondary);
+  }
+}
+
+.stage-glyph {
+  font-size: 2.8rem;
+  line-height: 1;
+}
+
+.spotlight-card {
+  padding: 2rem;
+  border-color: rgba(212, 155, 75, 0.45);
+  background: radial-gradient(
+      circle at top right,
+      rgba(212, 155, 75, 0.12),
+      transparent 55%
+    ),
+    var(--surface-elevated);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+
+  &.rolling {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+
+  @media (max-width: 640px) {
+    padding: 1.35rem;
+  }
+}
+
+.spotlight-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.spotlight-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.meta-chip {
+  font-size: 0.78rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-base);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+
+  &--gold {
+    border-color: rgba(212, 155, 75, 0.35);
+    color: var(--accent-gold-light);
+  }
+}
+
+.spotlight-title {
+  margin: 0.5rem 0 0.35rem;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+  line-height: 1.1;
+}
+
+.spotlight-desc {
+  margin: 0 0 1.25rem;
+  font-size: 1.02rem;
+  color: var(--text-secondary);
+  max-width: 65ch;
+}
+
+.spotlight-rating-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  padding: 0.65rem 0.95rem;
+  margin-bottom: 1.5rem;
+  border-radius: var(--radius-md);
+  background: rgba(18, 17, 16, 0.72);
+  border: 1px solid var(--border-subtle);
+}
+
+.rating-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.spotlight-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(260px, 1.35fr);
+  gap: 2rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1.5rem;
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+    gap: 1.4rem;
+  }
+
+  h3 {
+    margin: 0 0 0.75rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+  }
+}
+
+.spec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.spec-item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-base);
+  border: 1px solid var(--border-subtle);
+
+  &.optional {
+    opacity: 0.75;
+    border-style: dashed;
+  }
+}
+
+.spec-amt {
+  min-width: 76px;
+  font-weight: 600;
+  color: var(--accent-gold-light);
+  font-size: 0.9rem;
+}
+
+.spec-label {
+  font-size: 0.95rem;
+}
+
+.opt-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.instructions-text {
+  margin: 0;
+  line-height: 1.75;
+  color: var(--text-primary);
+  font-size: 0.98rem;
+  white-space: pre-line;
+}
+
+.notes-callout {
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--accent-gold);
+  background: rgba(212, 155, 75, 0.08);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}

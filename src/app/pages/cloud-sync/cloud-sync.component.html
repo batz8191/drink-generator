@@ -1,0 +1,291 @@
+<section class="page-container">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Google Drive App Data</p>
+      <h1>Cloud Sync</h1>
+      <p class="subtitle">
+        Sync your bar inventory, custom recipes, and ratings directly to your private Google Drive
+        <code>appDataFolder</code> — no backend server required.
+      </p>
+    </div>
+
+    <div class="header-stats">
+      <div
+        class="stat-card"
+        [class.stat-card--connected]="drive.isConnected()"
+      >
+        <span class="status-dot-row">
+          <span
+            class="status-dot"
+            [class.status-dot--ok]="drive.isConnected() && drive.syncStatus() !== 'error'"
+            [class.status-dot--busy]="drive.syncStatus() === 'syncing'"
+            [class.status-dot--err]="drive.syncStatus() === 'error'"
+          ></span>
+          <span class="status-text">
+            @if (drive.syncStatus() === 'syncing') {
+              Syncing…
+            } @else if (drive.isConnected()) {
+              Connected
+            } @else if (drive.isConfigured()) {
+              Disconnected
+            } @else {
+              Not Configured
+            }
+          </span>
+        </span>
+        <span class="stat-label">
+          Last sync: {{ formatTimestamp(drive.lastSyncedAt()) }}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  @if (drive.statusMessage()) {
+    <div class="toast-banner" role="status">{{ drive.statusMessage() }}</div>
+  }
+  @if (drive.errorMessage()) {
+    <div class="alert-error error-gap" role="alert">{{ drive.errorMessage() }}</div>
+  }
+
+  <div class="sync-grid">
+    <!-- Card 1: OAuth Configuration -->
+    <section class="card sync-card">
+      <div class="card-heading">
+        <div>
+          <h2>1. OAuth Client ID</h2>
+          <p class="card-desc">
+            Saved locally in this browser's <code>localStorage</code>. Only the public Web Client ID
+            is needed (no client secret).
+          </p>
+        </div>
+      </div>
+
+      <form class="client-form" (ngSubmit)="saveClientId()">
+        <label class="field">
+          <span>Google OAuth 2.0 Web Client ID</span>
+          <input
+            type="text"
+            class="input mono-input"
+            name="clientId"
+            placeholder="1234567890-abcdefg.apps.googleusercontent.com"
+            [ngModel]="clientIdDraft()"
+            (ngModelChange)="clientIdDraft.set($event)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="!clientIdDirty() && !!drive.clientId()"
+          >
+            Save Client ID
+          </button>
+          @if (drive.isConfigured() || clientIdDraft()) {
+            <button type="button" class="btn btn-ghost" (click)="clearClientId()">
+              Clear
+            </button>
+          }
+        </div>
+      </form>
+
+      <details class="setup-help">
+        <summary>Google Cloud Console setup checklist</summary>
+        <ul>
+          <li>
+            Enable the <strong>Google Drive API</strong> in your Google Cloud project.
+          </li>
+          <li>
+            Under <strong>APIs &amp; Services → Credentials → OAuth 2.0 Client ID (Web application)</strong>,
+            add your app origin to <strong>Authorized JavaScript origins</strong>:
+            <div class="origin-pill-row">
+              <code>{{ currentOrigin }}</code>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                (click)="copyOrigin()"
+              >
+                {{ copiedOrigin() ? 'Copied ✓' : 'Copy Origin' }}
+              </button>
+            </div>
+            <span class="origin-hint">
+              (Add both <code>http://localhost:4200</code> for local dev and
+              <code>https://batz8191.github.io</code> for GitHub Pages.)
+            </span>
+          </li>
+          <li>
+            Add scope <code>https://www.googleapis.com/auth/drive.appdata</code> on your OAuth consent screen
+            (and add your Google account under <strong>Test users</strong> if the app is in Testing mode).
+          </li>
+          <li>
+            Data is stored privately inside Drive's hidden <code>appDataFolder</code> as
+            <code>home-bar-state.json</code>.
+          </li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- Card 2: Connection & Sync Actions -->
+    <section class="card sync-card">
+      <div class="card-heading">
+        <div>
+          <h2>2. Sync with Google Drive</h2>
+          <p class="card-desc">
+            Connect your Google account to push, pull, or merge your bar across devices.
+          </p>
+        </div>
+
+        <div class="connect-buttons">
+          @if (!drive.isConnected()) {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="(!drive.isConfigured() && !clientIdDraft().trim()) || drive.syncStatus() === 'syncing'"
+              (click)="connect(false)"
+            >
+              Connect Google Drive
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              [disabled]="drive.syncStatus() === 'syncing'"
+              (click)="connect(true)"
+            >
+              Switch Account
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger-ghost btn-sm"
+              (click)="drive.disconnect()"
+            >
+              Disconnect
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="snapshot-box">
+          <div class="snapshot-header">
+            <span class="snapshot-title">This Device (Local)</span>
+          </div>
+          <dl class="snapshot-stats">
+            <div>
+              <dt>Stocked Bottles</dt>
+              <dd>{{ bar.inventoryCount() }} / {{ bar.ingredients().length }}</dd>
+            </div>
+            <div>
+              <dt>Recipes</dt>
+              <dd>{{ bar.recipes().length }}</dd>
+            </div>
+            <div>
+              <dt>Ratings</dt>
+              <dd>{{ ratingCount() }}</dd>
+            </div>
+            <div>
+              <dt>Last Local Edit</dt>
+              <dd>{{ formatTimestamp(bar.updatedAt()) }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="snapshot-box">
+          <div class="snapshot-header">
+            <span class="snapshot-title">Google Drive (Cloud)</span>
+            @if (drive.isConnected()) {
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                [disabled]="drive.checkingRemote()"
+                (click)="drive.refreshRemoteMetadata()"
+              >
+                {{ drive.checkingRemote() ? 'Checking…' : 'Refresh' }}
+              </button>
+            }
+          </div>
+
+          @if (!drive.isConnected()) {
+            <p class="snapshot-empty">
+              Connect Google Drive to check your cloud backup status.
+            </p>
+          } @else {
+            @if (drive.remoteFile(); as remote) {
+              <dl class="snapshot-stats">
+                <div>
+                  <dt>File</dt>
+                  <dd><code>{{ remote.name }}</code></dd>
+                </div>
+                <div>
+                  <dt>Size</dt>
+                  <dd>{{ formatFileSize(remote.size) || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Last Modified</dt>
+                  <dd>{{ formatTimestamp(remote.modifiedTime) }}</dd>
+                </div>
+              </dl>
+            } @else {
+              <p class="snapshot-empty">
+                No cloud backup found in <code>appDataFolder</code> yet. Click
+                <strong>Smart Sync</strong> or <strong>Push to Drive</strong> to create one.
+              </p>
+            }
+          }
+        </div>
+      </div>
+
+      <label class="autosync-toggle">
+        <input
+          type="checkbox"
+          [checked]="drive.autoSync()"
+          (change)="drive.setAutoSync($any($event.target).checked)"
+        />
+        <span>
+          <strong>Auto-sync changes</strong> — automatically upload local edits to Drive while
+          connected (debounced 2.5s)
+        </span>
+      </label>
+
+      <div class="sync-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!drive.isConfigured() || drive.syncStatus() === 'syncing'"
+          (click)="drive.smartSync()"
+        >
+          Smart Sync (Newest Wins)
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="!drive.isConfigured() || drive.syncStatus() === 'syncing'"
+          (click)="drive.mergeWithDrive()"
+        >
+          Merge Local + Cloud
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="!drive.isConfigured() || drive.syncStatus() === 'syncing'"
+          (click)="drive.pushToDrive(false)"
+        >
+          Push (Local &rarr; Drive)
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="!drive.isConfigured() || drive.syncStatus() === 'syncing'"
+          (click)="confirmPull()"
+        >
+          Pull (Drive &rarr; Local)
+        </button>
+      </div>
+    </section>
+  </div>
+</section>

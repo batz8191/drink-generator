@@ -1,0 +1,140 @@
+<div class="app-shell">
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <a class="brand" routerLink="/my-bar">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-text">Home Bar</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a routerLink="/my-bar" routerLinkActive="active" class="nav-link">
+          My Bar
+          <span class="nav-count">{{ bar.inventoryCount() }}</span>
+        </a>
+        <a routerLink="/cocktails" routerLinkActive="active" class="nav-link">
+          Cocktails
+          <span class="nav-count nav-count--sage">{{ bar.makeableCount() }}</span>
+        </a>
+        <a routerLink="/next-bottle" routerLinkActive="active" class="nav-link">
+          Next Bottle
+        </a>
+        <a routerLink="/dealers-choice" routerLinkActive="active" class="nav-link">
+          Dealer's Choice
+        </a>
+        <a routerLink="/sync" routerLinkActive="active" class="nav-link">
+          Cloud Sync
+          @if (drive.isConnected() || drive.syncStatus() === 'error') {
+            <span
+              class="nav-sync-dot"
+              [class.nav-sync-dot--ok]="drive.isConnected() && drive.syncStatus() !== 'syncing' && drive.syncStatus() !== 'error'"
+              [class.nav-sync-dot--busy]="drive.syncStatus() === 'syncing'"
+              [class.nav-sync-dot--err]="drive.syncStatus() === 'error'"
+              [attr.title]="drive.syncStatus() === 'syncing' ? 'Syncing with Google Drive' : drive.syncStatus() === 'error' ? 'Google Drive sync error' : 'Connected to Google Drive'"
+            ></span>
+          }
+        </a>
+      </nav>
+
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm backup-btn"
+        (click)="openBackupModal()"
+      >
+        Backup / Data
+      </button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <router-outlet />
+  </main>
+</div>
+
+@if (backupModalOpen()) {
+  <div class="modal-backdrop" (click)="closeBackupModal()">
+    <div class="modal-dialog card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Data &amp; JSON Backup</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="closeBackupModal()"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="backup-body">
+        <p class="backup-intro">
+          Your bar inventory and cocktail recipes are saved automatically in this browser's
+          <code>localStorage</code>. Export a JSON snapshot anytime to back up or sync manually
+          (e.g. via Google Drive).
+        </p>
+
+        <div class="backup-summary">
+          <div>
+            <strong>{{ bar.ingredients().length }}</strong>
+            <span>Ingredients</span>
+          </div>
+          <div>
+            <strong>{{ bar.inventoryCount() }}</strong>
+            <span>In Stock</span>
+          </div>
+          <div>
+            <strong>{{ bar.recipes().length }}</strong>
+            <span>Recipes</span>
+          </div>
+        </div>
+
+        @if (backupStatus()) {
+          <div class="toast-banner" role="status">{{ backupStatus() }}</div>
+        }
+        @if (backupError()) {
+          <div class="alert-error" role="alert">{{ backupError() }}</div>
+        }
+
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary" (click)="exportJson()">
+            Export JSON Backup
+          </button>
+
+          <label class="btn btn-secondary file-btn">
+            Import JSON Backup
+            <input
+              type="file"
+              accept="application/json,.json"
+              (change)="onImportFileSelected($event)"
+            />
+          </label>
+        </div>
+
+        <div class="backup-danger-zone">
+          <p class="danger-label">Catalog &amp; Reset Options</p>
+          <div class="danger-buttons">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              (click)="mergeStarterCatalog()"
+            >
+              Merge Missing Starter Recipes &amp; Bottles
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="resetToStarter()">
+              Reset to Starter Classics
+            </button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" (click)="startBlank()">
+              Start Blank (Clear All)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span></span>
+        <button type="button" class="btn btn-ghost" (click)="closeBackupModal()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+}

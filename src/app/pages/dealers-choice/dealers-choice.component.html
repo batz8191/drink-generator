@@ -1,0 +1,185 @@
+<section class="page-container">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Can't Decide?</p>
+      <h1>Dealer's Choice</h1>
+      <p class="subtitle">
+        Spin up a random cocktail you can make right now with what's in your bar.
+      </p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-card stat-card--accent">
+        <span class="stat-value">{{ candidatePool().length }}</span>
+        <span class="stat-label">eligible drinks</span>
+      </div>
+    </div>
+  </header>
+
+  @if (bar.makeableCount() === 0) {
+    <div class="empty-state card">
+      <h3>Nothing makeable yet</h3>
+      <p>
+        Stock a few bottles and mixers in <strong>My Bar</strong> so Dealer's Choice has drinks to pick from.
+      </p>
+      <a class="btn btn-primary" routerLink="/my-bar">Go to My Bar</a>
+    </div>
+  } @else {
+    <div class="controls-card card">
+      <div class="filter-group">
+        <label class="field">
+          <span>Must include ingredient (optional)</span>
+          <select
+            class="input"
+            [ngModel]="mustIncludeIngredientId()"
+            (ngModelChange)="mustIncludeIngredientId.set($event); onFilterChange()"
+          >
+            <option value="">Any bottle in my bar</option>
+            @for (ing of makeableIngredients(); track ing.id) {
+              <option [value]="ing.id">{{ ing.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Style / mood (optional)</span>
+          <select
+            class="input"
+            [ngModel]="mustIncludeTag()"
+            (ngModelChange)="mustIncludeTag.set($event); onFilterChange()"
+          >
+            <option value="">Any style</option>
+            @for (tag of makeableTags(); track tag) {
+              <option [value]="tag">{{ tag }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="toggle-inline">
+          <input
+            type="checkbox"
+            [checked]="avoidRated()"
+            (change)="avoidRated.set($any($event.target).checked); onFilterChange()"
+          />
+          <span>Avoid rated drinks</span>
+        </label>
+      </div>
+
+      <div class="roll-actions">
+        @if (!currentPick()) {
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            [disabled]="candidatePool().length === 0"
+            (click)="pickRandom(false)"
+          >
+            Pick a Drink
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            [disabled]="!canReroll()"
+            (click)="pickRandom(true)"
+          >
+            Reroll · Not in the Mood
+          </button>
+        }
+
+        @if (skippedIds().length > 0) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="resetSkipped()">
+            Reset {{ skippedIds().length }} skipped
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (candidatePool().length === 0 && !currentPick()) {
+      <div class="empty-state card">
+        <h3>No makeable drinks match these filters</h3>
+        <p>Try loosening the ingredient, style, or unrated filter above.</p>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="mustIncludeIngredientId.set(''); mustIncludeTag.set(''); avoidRated.set(false); onFilterChange()"
+        >
+          Reset Filters
+        </button>
+      </div>
+    } @else if (!currentPick()) {
+      <div class="prompt-stage card">
+        <div class="stage-glyph" aria-hidden="true">🍸</div>
+        <h2>Ready when you are</h2>
+        <p>
+          {{ candidatePool().length }}
+          {{ candidatePool().length === 1 ? 'cocktail' : 'cocktails' }} waiting in the shaker.
+        </p>
+        <button type="button" class="btn btn-primary btn-lg" (click)="pickRandom(false)">
+          Pour Me Something
+        </button>
+      </div>
+    } @else {
+      @if (currentPick(); as pick) {
+        <article class="spotlight-card card" [class.rolling]="rolling()">
+          <div class="spotlight-top">
+            <span class="eyebrow">Tonight's Pour</span>
+            <div class="spotlight-meta">
+              @if (pick.recipe.method) {
+                <span class="meta-chip">{{ pick.recipe.method }}</span>
+              }
+              @if (pick.recipe.glassware) {
+                <span class="meta-chip">{{ pick.recipe.glassware }}</span>
+              }
+              @for (tag of pick.recipe.tags; track tag) {
+                <span class="meta-chip meta-chip--gold">{{ tag }}</span>
+              }
+            </div>
+          </div>
+
+          <h2 class="spotlight-title">{{ pick.recipe.name }}</h2>
+
+          @if (pick.recipe.description) {
+            <p class="spotlight-desc">{{ pick.recipe.description }}</p>
+          }
+
+          <div class="spotlight-rating-bar">
+            <span class="rating-label">Your Rating</span>
+            <app-star-rating
+              [rating]="pick.rating"
+              (ratingChange)="bar.setRating(pick.recipe.id, $event)"
+            />
+          </div>
+
+          <div class="spotlight-body">
+            <div class="spec-column">
+              <h3>What You'll Need</h3>
+              <ul class="spec-list">
+                @for (ing of pick.recipe.ingredients; track ing.ingredientId + '-' + $index) {
+                  <li class="spec-item" [class.optional]="ing.optional && !isOwned(ing.ingredientId)">
+                    <span class="spec-amt">{{ ing.amount }}</span>
+                    <span class="spec-label">
+                      {{ bar.getIngredientName(ing.ingredientId) }}
+                      @if (ing.optional) {
+                        <span class="opt-note">
+                          (optional{{ isOwned(ing.ingredientId) ? '' : ' · missing' }})
+                        </span>
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <div class="instructions-column">
+              <h3>How to Make It</h3>
+              <p class="instructions-text">{{ pick.recipe.instructions }}</p>
+              @if (pick.recipe.notes) {
+                <p class="notes-callout"><strong>Note:</strong> {{ pick.recipe.notes }}</p>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    }
+  }
+</section>
