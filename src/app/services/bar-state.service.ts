@@ -303,6 +303,23 @@ export class BarStateService {
     return { deleted: true, usedByCount: 0 };
   }
 
+  findRecipeByName(
+    name: string,
+    excludeId?: string | null
+  ): CocktailRecipe | null {
+    const normalizedTarget = this.normalizeCompare(name);
+    if (!normalizedTarget) {
+      return null;
+    }
+    return (
+      this.state().recipes.find(
+        (r) =>
+          r.id !== excludeId &&
+          this.normalizeCompare(r.name) === normalizedTarget
+      ) ?? null
+    );
+  }
+
   saveRecipe(recipe: Omit<CocktailRecipe, 'id'> & { id?: string }): CocktailRecipe {
     const trimmedName = recipe.name.trim();
     const isEdit = Boolean(
@@ -520,6 +537,15 @@ export class BarStateService {
 
   resetToBlank(): void {
     this.state.set(createBlankBarState());
+  }
+
+  private normalizeCompare(text: string): string {
+    return text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   private slugify(text: string): string {

@@ -19,7 +19,18 @@
   </header>
 
   @if (feedbackMessage()) {
-    <div class="toast-banner" role="status">{{ feedbackMessage() }}</div>
+    <div class="toast-banner toast-banner--with-action" role="status">
+      <span>{{ feedbackMessage() }}</span>
+      @if (recentlySavedId(); as savedId) {
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary"
+          (click)="openRecipeDetail(savedId)"
+        >
+          View Recipe
+        </button>
+      }
+    </div>
   }
 
   <div class="filter-panel card">
@@ -216,6 +227,8 @@
         <article
           class="recipe-card card"
           [class.makeable]="ev.canMake"
+          [class.recently-saved]="recentlySavedId() === ev.recipe.id"
+          [attr.data-recipe-id]="ev.recipe.id"
           (click)="openRecipeDetail(ev.recipe.id)"
           tabindex="0"
           role="button"
@@ -405,6 +418,21 @@
       <form class="modal-form" (ngSubmit)="saveRecipe()">
         @if (formError()) {
           <div class="alert-error">{{ formError() }}</div>
+        }
+
+        @if (duplicateEditorRecipe(); as dup) {
+          <div class="alert-warning" role="alert">
+            <span>
+              A cocktail named <strong>"{{ dup.name }}"</strong> already exists in your list.
+            </span>
+            <button
+              type="button"
+              class="btn btn-sm btn-secondary"
+              (click)="openEditRecipeEditor(dup)"
+            >
+              Edit Existing
+            </button>
+          </div>
         }
 
         <div class="form-grid-2">
@@ -617,6 +645,10 @@
           />
         </label>
 
+        @if (formError()) {
+          <div class="alert-error">{{ formError() }}</div>
+        }
+
         <div class="modal-footer">
           <span></span>
           <div class="modal-footer-right">
@@ -680,6 +712,21 @@
                 }
               </span>
             </div>
+
+            @if (duplicatePasteRecipe(); as pasteDup) {
+              <div class="alert-warning" role="alert">
+                <span>
+                  <strong>"{{ pasteDup.name }}"</strong> is already in your cocktail list.
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  (click)="openExistingFromWarning(pasteDup)"
+                >
+                  View Existing
+                </button>
+              </div>
+            }
 
             @if (draft.ingredients.length > 0) {
               <ul class="parse-list">

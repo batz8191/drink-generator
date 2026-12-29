@@ -691,3 +691,31 @@
     height: 16px;
   }
 }
+
+.toast-banner--with-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.alert-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background: rgba(212, 155, 75, 0.14);
+  border: 1px solid rgba(212, 155, 75, 0.5);
+  color: var(--accent-gold-light);
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+}
+
+.recipe-card.recently-saved {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 2px rgba(212, 155, 75, 0.35),
+    0 12px 26px rgba(0, 0, 0, 0.35);
+}

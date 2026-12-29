@@ -91,7 +91,17 @@ export class CocktailsComponent {
     return draft.ingredients.filter((i) => !i.matchedIngredientId).length;
   });
 
+  readonly duplicateEditorRecipe = computed(() =>
+    this.bar.findRecipeByName(this.formName(), this.editingRecipeId())
+  );
+
+  readonly duplicatePasteRecipe = computed(() => {
+    const draftName = this.parsedDraft()?.name ?? '';
+    return draftName ? this.bar.findRecipeByName(draftName) : null;
+  });
+
   readonly feedbackMessage = signal<string | null>(null);
+  readonly recentlySavedId = signal<string | null>(null);
 
   readonly activeEvaluatedRecipe = computed(() => {
     const id = this.activeRecipeId();
@@ -442,6 +452,16 @@ export class CocktailsComponent {
       return;
     }
 
+    const existingDuplicate = this.duplicateEditorRecipe();
+    if (existingDuplicate) {
+      const proceed = window.confirm(
+        `A cocktail named "${existingDuplicate.name}" already exists in your list. Save this as a separate duplicate anyway?`
+      );
+      if (!proceed) {
+        return;
+      }
+    }
+
     const validRows: RecipeIngredient[] = this.formRows()
       .filter((r) => r.ingredientId.trim().length > 0)
       .map((r) => ({
@@ -466,6 +486,7 @@ export class CocktailsComponent {
       .map((t) => t.trim())
       .filter(Boolean);
 
+    const wasEdit = Boolean(this.editingRecipeId());
     const saved = this.bar.saveRecipe({
       id: this.editingRecipeId() ?? undefined,
       name,
@@ -481,11 +502,55 @@ export class CocktailsComponent {
     });
 
     this.editorOpen.set(false);
+    this.recentlySavedId.set(saved.id);
+
+    let filterNote = '';
+    if (!wasEdit) {
+      const savedEv = this.bar
+        .evaluatedRecipes()
+        .find((ev) => ev.recipe.id === saved.id);
+      if (
+        (this.availabilityMode() === 'makeable' && !savedEv?.canMake) ||
+        (this.availabilityMode() === 'almost' &&
+          (savedEv?.canMake || savedEv?.missingRequiredIds.length !== 1))
+      ) {
+        this.availabilityMode.set('all');
+        filterNote = ' (switched to All Drinks so you can see it)';
+      }
+
+      if (!this.filteredRecipes().some((ev) => ev.recipe.id === saved.id)) {
+        this.clearAllFilters();
+        filterNote = ' (cleared active filters so you can see it)';
+      }
+    }
+
     this.showFeedback(
-      this.editingRecipeId()
+      wasEdit
         ? `Updated "${saved.name}".`
-        : `Added "${saved.name}" to your recipes.`
+        : `Added "${saved.name}" to your recipes${filterNote}.`
     );
+
+    // Smoothly scroll the newly added/updated card into view
+    if (typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(() => {
+        const el = document.querySelector(
+          `[data-recipe-id="${saved.id}"]`
+        );
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    setTimeout(() => {
+      if (this.recentlySavedId() === saved.id) {
+        this.recentlySavedId.set(null);
+      }
+    }, 6000);
+  }
+
+  openExistingFromWarning(recipe: CocktailRecipe): void {
+    this.pasteModalOpen.set(false);
+    this.editorOpen.set(false);
+    this.openRecipeDetail(recipe.id);
   }
 
   deleteRecipe(recipe: CocktailRecipe): void {
@@ -507,6 +572,6 @@ export class CocktailsComponent {
       if (this.feedbackMessage() === message) {
         this.feedbackMessage.set(null);
       }
-    }, 3500);
+    }, 6000);
   }
 }
